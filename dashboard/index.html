@@ -468,7 +468,7 @@ body.no-export button[onclick*="xport"], body.no-export button[onclick*="PPT"], 
         <path d="M20 9c-5.5 0-10 4.5-10 10 0 7.5 10 15 10 15s10-7.5 10-15c0-5.5-4.5-10-10-10z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
         <circle cx="20" cy="18.5" r="3.4" fill="#fff"/>
       </svg>
-      <div><div class="name">Field<span>Audit</span></div><div class="ver">Management · v7.26.0 <span id="backendVerCheck" style="opacity:.7;"></span></div></div>
+      <div><div class="name">Field<span>Audit</span></div><div class="ver">Management · v7.28.0 <span id="backendVerCheck" style="opacity:.7;"></span></div></div>
     </div>
     <div class="who"><span class="u">Signed in as <b id="whoName">—</b> <span id="whoRole" class="role-pill"></span></span><button class="theme-btn" onclick="syncNow()" id="syncBtn" title="Refresh — clears cache and reloads the latest data">🔄</button><button class="theme-btn" onclick="toggleThemePanel()" title="Change theme">🎨</button><button class="logout" onclick="openPwModal()" title="Change your password">🔑 Password</button><button class="logout" onclick="logout()">Log out</button></div>
   </header>
@@ -2821,7 +2821,7 @@ function refreshPendingApprovalBadge(){
    and compares against this running page's own FRONTEND_VERSION. If they
    differ, shows a small "Update now" banner instead of leaving the person
    silently on stale code until they happen to hard-refresh. */
-const FRONTEND_VERSION = 'v7.26.0';
+const FRONTEND_VERSION = 'v7.28.0';
 let _versionWatcherTimer = null;
 function startVersionWatcher(){
   if(_versionWatcherTimer) return; // don't stack multiple intervals across re-logins
@@ -5366,7 +5366,7 @@ async function loadAdJourney(){
    OUT of the table and folded into a single "Map" link or omitted
    entirely, rather than padding the report with columns nobody reads.
    ============================================================ */
-const FIXED_AD_TYPES_JS = ['Hoarding','Wall Painting','GSB','Poster','POSM','Other Fixed'];
+const FIXED_AD_TYPES_JS = ['Hoarding','Wall Painting','GSB','Retailer Signboard','Poster','POSM','Other Fixed'];
 const MOVABLE_AD_TYPES_JS = ['Bus','Auto','Toto','Train','Metro','Other Movable'];
 let AA_DATA = [];
 
@@ -5779,6 +5779,7 @@ async function aaAddAddressToPhotos(){
       try{
         let p = await post({action:'getAdAuditPhoto', auditId:ids[i]});
         if(!p.success) throw new Error(p.message || 'Photo not available');
+        if(p.skip){ skipped++; continue; }
         if(p.fixed || !p.address){
           const f = await post({action:'backfillAdAuditAddresses', auditIds:[ids[i]]});
           if(f.stoppedBecause === 'quota'){ toast('Google daily address limit reached — run again tomorrow for the rest', true); break; }
@@ -5984,7 +5985,7 @@ function renderAdAuditTable(){
       <td>${canVerify
           ? `<button class="tag ${a.runningStatus==='Yes'?'tag-yes':'tag-no'}" style="border:none; cursor:pointer;" onclick="aaToggleRunning('${a.auditId}','${a.runningStatus==='Yes'?'No':'Yes'}')" title="Click to change">${a.runningStatus==='Yes'?'✅ Running':'🚩 Not running'} ✎</button>`
           : `<span class="tag ${a.runningStatus==='Yes'?'tag-yes':'tag-no'}">${a.runningStatus==='Yes'?'✅ Running':'🚩 Not running'}</span>`}</td>
-      <td>${a.photoUrl ? `<img src="${a.photoUrl}" data-photo-url="${a.photoUrl}" data-photo-caption="${esc_(a.adId)}" data-photo-sub="${esc_([a.auditorName, adDMY_(a.date) + (a.time ? ' ' + adTime_(a.time) + ' IST' : ''), a.runningStatus === 'Yes' ? 'Running' : 'Not running'].filter(Boolean).join('  ·  ') + ((a.address || a.landmark) ? '\n📍 ' + [a.address, a.landmark ? 'Near ' + a.landmark : ''].filter(Boolean).join('  ·  ') : (a.lat && a.lng ? '\n📍 GPS ' + Number(a.lat).toFixed(5) + ', ' + Number(a.lng).toFixed(5) + ' (address updating)' : '')))}" data-photo-stamp="${esc_(JSON.stringify({id:a.adId, addr:a.address||'', lm:a.landmark||'', lat:a.lat, lng:a.lng, when:adDMY_(a.date) + (a.time ? ' ' + adTime_(a.time) + ' IST' : ''), by:a.auditorName||''}))}" class="aa-photo-thumb" style="width:44px; height:44px; object-fit:cover; border-radius:6px; cursor:pointer;">` : '—'}</td>
+      <td>${a.photoUrl ? `<img src="${a.photoUrl}" data-photo-url="${a.photoUrl}" data-photo-caption="${esc_(a.adId)}" data-photo-sub="${esc_([a.auditorName, adDMY_(a.date) + (a.time ? ' ' + adTime_(a.time) + ' IST' : ''), a.runningStatus === 'Yes' ? 'Running' : 'Not running'].filter(Boolean).join('  ·  ') + (a.footer ? '' : (a.address || a.landmark) ? '\n📍 ' + [a.address, a.landmark ? 'Near ' + a.landmark : ''].filter(Boolean).join('  ·  ') : (a.lat && a.lng ? '\n📍 GPS ' + Number(a.lat).toFixed(5) + ', ' + Number(a.lng).toFixed(5) + ' (address updating)' : '')))}" data-photo-stamp="${esc_(JSON.stringify({ft:a.footer?1:0, id:a.adId, addr:a.address||'', lm:a.landmark||'', lat:a.lat, lng:a.lng, when:adDMY_(a.date) + (a.time ? ' ' + adTime_(a.time) + ' IST' : ''), by:a.auditorName||''}))}" class="aa-photo-thumb" style="width:44px; height:44px; object-fit:cover; border-radius:6px; cursor:pointer;">` : '—'}</td>
       <td>${(a.lat&&a.lng) ? `<a class="btn btn-outline" href="https://www.google.com/maps?q=${a.lat},${a.lng}" target="_blank" style="white-space:nowrap; padding:4px 10px; font-size:11px;">📍 View</a>` : '—'}</td>
       <td>${verificationCell}</td>
     </tr>`;
@@ -7865,7 +7866,7 @@ function lbRender_(anim){
   document.getElementById('lbNext').style.display = many ? '' : 'none';
   document.getElementById('lbHint').textContent = many ? '← → to browse · scroll or + − to zoom · Esc to close' : 'Scroll or + − to zoom · Esc to close';
   const open = document.getElementById('lbOpen'); open.href = it.url;
-  document.getElementById('lbStamp').style.display = (it.stamp && CAN_EXPORT()) ? '' : 'none';
+  document.getElementById('lbStamp').style.display = (it.stamp && !it.stamp.ft && CAN_EXPORT()) ? '' : 'none';
   [-1, 1].forEach(d=>{ const n = LB.items[(LB.i + d + LB.items.length) % LB.items.length]; if(n && n.url !== it.url){ const pre = new Image(); pre.src = n.url; } });   // warm the neighbours
 }
 
